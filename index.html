@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi Panel</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 360px; margin: 0 auto; padding: 24px 16px; background: #111; color: #eee; }
+  input, button { width: 100%; box-sizing: border-box; padding: 12px; margin: 6px 0; font-size: 16px; border-radius: 8px; border: 1px solid #444; }
+  input { background: #1c1c1c; color: #eee; }
+  button { background: #2563eb; color: #fff; border: 0; }
+  button:disabled { background: #333; color: #777; }
+</style>
+</head>
+<body>
+<h1>Pi Panel</h1>
+<form id="login">
+  <input id="host" placeholder="Cluster URL (xxxx.emqxsl.com)" required>
+  <input id="user" placeholder="Username" required>
+  <input id="pass" type="password" placeholder="Password" required>
+  <button>Connect</button>
+</form>
+<p>Broker: <b id="broker">disconnected</b></p>
+<p>Pi: <b id="pi">unknown</b></p>
+<p>LED: <b id="led">unknown</b></p>
+<button class="cmd" data-cmd="ON" disabled>ON</button>
+<button class="cmd" data-cmd="OFF" disabled>OFF</button>
+
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const buttons = document.querySelectorAll(".cmd");
+let client;
+
+try {
+  $("host").value = localStorage.getItem("host") || "y6610619.aka.eu-central-1.emqxsl.com";
+  $("user").value = localStorage.getItem("user") || "";
+} catch {}
+
+const enable = on => buttons.forEach(b => b.disabled = !on);
+
+$("login").addEventListener("submit", e => {
+  e.preventDefault();
+  const host = $("host").value.trim().replace(/^\w+:\/\//, "").split(/[:\/]/)[0];
+  try {
+    localStorage.setItem("host", host);
+    localStorage.setItem("user", $("user").value);
+  } catch {}
+
+  client?.end(true);
+  $("broker").textContent = "connecting...";
+  client = mqtt.connect(`wss://${host}:8084/mqtt`, {
+    username: $("user").value,
+    password: $("pass").value
+  });
+  client.on("connect", () => {
+    $("broker").textContent = "connected";
+    enable(true);
+    client.subscribe(["pi/status", "pi/led/state"]);
+  });
+  client.on("message", (topic, msg) => {
+    $(topic === "pi/status" ? "pi" : "led").textContent = msg.toString();
+  });
+  client.on("close", () => { $("broker").textContent = "disconnected"; enable(false); });
+  client.on("error", err => $("broker").textContent = err.message);
+});
+
+buttons.forEach(b => b.addEventListener("click", () => client.publish("pi/led", b.dataset.cmd, { qos: 1 })));
+</script>
+</body>
+</html>
