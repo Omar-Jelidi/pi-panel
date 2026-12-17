@@ -21,6 +21,8 @@
   .brand { font-weight: 800; color: #5b46e8; font-size: 19px; white-space: nowrap; }
   #login { max-width: 380px; margin: 9vh auto; padding: 28px; background: #fff; border: 1px solid #e6e6ee; border-radius: 16px; display: grid; gap: 10px; box-shadow: 0 20px 50px #3b2d9012; }
   #login p { margin: 0; color: #6b6f80; font-size: 14px; }
+  #login a { color: #5b46e8; text-decoration: none; font-size: 14px; }
+  #login a:hover { text-decoration: underline; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e6e6ee; }
   header .grow { flex: 1; }
   .badge { padding: 5px 11px; border-radius: 20px; font-size: 13px; background: #fde8e8; color: #b91c1c; }
@@ -64,6 +66,15 @@
   <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
   <button>Sign in</button>
   <p id="loginmsg">Accounts are created by the panel owner.</p>
+  <p><a href="#" id="show-signup">Create a new account</a></p>
+  <div id="signup" hidden style="display:grid;gap:10px">
+    <input id="su-user" placeholder="Choose a username" autocomplete="username" required>
+    <input id="su-pass" type="password" placeholder="Password (8+ chars)" autocomplete="new-password" required>
+    <input id="su-pass2" type="password" placeholder="Repeat password" autocomplete="new-password" required>
+    <button id="su-btn" type="button">Create account</button>
+    <p id="su-msg" class="muted"></p>
+    <p><a href="#" id="back-login">Back to sign in</a></p>
+  </div>
 </form>
 
 <div id="app" hidden>
@@ -163,6 +174,7 @@
 
 <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
+const SIGNUP_URL = "https://YOUR-WORKER-NAME.YOURNAME.workers.dev";
 const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
 let client, user, current = "", devices = new Map(), commands = [], cursor = 0;
@@ -356,6 +368,41 @@ drop.addEventListener("dragover", () => drop.classList.add("over"));
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { drop.classList.remove("over"); sendFile(e.dataTransfer.files[0]); });
 $("file").onchange = e => { sendFile(e.target.files[0]); e.target.value = ""; };
+
+/* --- Signup UI --- */
+$("show-signup").onclick = e => {
+  e.preventDefault();
+  $("signup").hidden = false;
+  $("signup").style.display = "grid";
+  $("show-signup").parentElement.hidden = true;
+  $("loginmsg").textContent = "";
+};
+$("back-login").onclick = e => {
+  e.preventDefault();
+  $("signup").hidden = true;
+  $("show-signup").parentElement.hidden = false;
+};
+
+$("su-btn").onclick = async () => {
+  const username = $("su-user").value.trim();
+  const p1 = $("su-pass").value, p2 = $("su-pass2").value;
+  if (p1 !== p2) return $("su-msg").textContent = "Passwords don't match";
+  $("su-msg").textContent = "Creating account...";
+  try {
+    const r = await fetch(SIGNUP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password: p1 }),
+    });
+    const j = await r.json().catch(() => ({ error: "Bad response from signup server" }));
+    if (!r.ok) return $("su-msg").textContent = "Error: " + (j.error || r.status);
+    $("user").value = username;
+    $("pass").value = p1;
+    $("login").dispatchEvent(new Event("submit", { cancelable: true }));
+  } catch (e) {
+    $("su-msg").textContent = "Network error: " + e.message;
+  }
+};
 </script>
 </body>
 </html>
