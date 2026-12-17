@@ -27,6 +27,12 @@
 <button class="cmd" data-cmd="ON" disabled>ON</button>
 <button class="cmd" data-cmd="OFF" disabled>OFF</button>
 
+<h2>Message to PC</h2>
+<form id="pcform">
+  <input id="pcmsg" placeholder="Type a message" maxlength="500" required>
+  <button class="cmd" disabled>Send</button>
+</form>
+
 <h2>Terminal</h2>
 <form id="term">
   <input id="key" type="password" placeholder="Command key" required>
@@ -81,6 +87,12 @@ $("login").addEventListener("submit", e => {
 });
 
 ledButtons.forEach(b => b.addEventListener("click", () => client.publish("pi/led", b.dataset.cmd, { qos: 1 })));
+
+$("pcform").addEventListener("submit", e => {
+  e.preventDefault();
+  client.publish("pi/relay", $("pcmsg").value, { qos: 1 });
+  $("pcmsg").value = "";
+});
 
 $("term").addEventListener("submit", e => {
   e.preventDefault();
