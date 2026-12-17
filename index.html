@@ -49,6 +49,14 @@
   .bulb.on { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
   .bulb.off { background: #dc2626; box-shadow: 0 0 8px #dc262688; }
   .device { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #5b46e8; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .codebox { position: relative; }
+  .codebox pre { height: auto; margin: 6px 0 0; }
+  .copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 12px; background: #2a2c3a; border-color: #2a2c3a; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button { padding: 6px 12px; font-size: 13px; }
+  .tabs button.active { background: #5b46e8; }
   @media (max-width: 720px) {
     .layout { display: block; }
     nav { width: auto; display: flex; overflow-x: auto; gap: 4px; border-right: 0; border-bottom: 1px solid #e6e6ee; }
@@ -99,6 +107,7 @@
   <button data-tab="camera">Camera<small>SOON</small></button>
   <button data-tab="schedules">Schedules<small>SOON</small></button>
   <button data-tab="mydevices">My devices</button>
+  <button data-tab="tutorial">Setup Guide</button>
 </nav>
 <main>
   <section id="overview">
@@ -166,7 +175,150 @@
         <li>Copy <code>pi_panel.py</code> to it, with your username and password inside.</li>
         <li>Run <code>python3 pi_panel.py</code>. It appears here by itself.</li>
         <li>Copy the command key it prints.</li>
-      </ol></div>
+      </ol>
+      <p><a href="#" onclick="showTab('tutorial');return false;">Full step-by-step guide &rarr;</a></p>
+    </div>
+  </section>
+
+  <!-- ================= SETUP GUIDE ================= -->
+  <section id="tutorial" hidden>
+    <h1>Setup Guide — add a Raspberry Pi</h1>
+    <p class="muted">Works on Pi Zero, Zero W, Zero 2 W, Pi 2, Pi 3, Pi 4 and Pi 5 running Raspberry Pi OS. All commands are meant for the Pi's terminal (or SSH).</p>
+
+    <div class="card">
+      <h2>1. Prepare the Pi</h2>
+      <div class="step"><div class="num">1</div><div>
+        <strong>Install Raspberry Pi OS</strong> (Lite is fine, Desktop is fine too) and connect it to Wi-Fi or Ethernet.
+        If you use SSH, enable it in <em>Raspberry Pi Configuration → Interfaces → SSH</em>.
+      </div></div>
+      <div class="step"><div class="num">2</div><div>
+        <strong>Give each Pi a unique name</strong> (this is the name you'll see in the dropdown):
+        <div class="codebox">
+          <button class="copy" onclick="copyCode(this)">Copy</button>
+          <pre>sudo hostnamectl set-hostname my-pi-1</pre>
+        </div>
+        Use a different name for every Pi (e.g. <code>my-pi-1</code>, <code>my-pi-2</code>). Reboot after changing.
+      </div></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Install the required libraries</h2>
+      <p class="muted">The script uses <code>paho-mqtt</code> and <code>gpiozero</code>. On Pi OS Bookworm / Trixie (Pi 4 &amp; 5) gpiozero uses the new <code>lgpio</code> backend automatically; on older boards it uses <code>RPi.GPIO</code>. Installing both packages below covers every model.</p>
+      <div class="codebox">
+        <button class="copy" onclick="copyCode(this)">Copy</button>
+        <pre>sudo apt update
+sudo apt install -y python3-paho-mqtt python3-gpiozero python3-lgpio python3-rpi.gpio</pre>
+      </div>
+      <p class="muted">If <code>python3-lgpio</code> or <code>python3-rpi.gpio</code> is not found on your OS version, it's fine to skip it — apt will tell you. <code>gpiozero</code> will use whichever is available.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Download <code>pi_panel.py</code> and edit your login</h2>
+      <p>Save the file <code>pi_panel.py</code> to <code>/home/pi/pi_panel.py</code> (or <code>/home/omarpi/pi_panel.py</code> on your Pi). Open it with <code>nano</code> and set these four lines at the top:</p>
+      <div class="codebox">
+        <button class="copy" onclick="copyCode(this)">Copy</button>
+        <pre>HOST = "y6610619.aka.eu-central-1.emqxsl.com"
+USER = "YOUR_USERNAME"
+PASSWORD = "YOUR_PASSWORD"
+DEVICE = "my-pi-1"   # optional: defaults to hostname</pre>
+      </div>
+      <p class="muted">If you leave <code>DEVICE = ""</code> (or remove the line), the Pi will use its hostname automatically. Use a different <code>DEVICE</code> for every Pi on the same account.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. Start the script</h2>
+      <div class="codebox">
+        <button class="copy" onclick="copyCode(this)">Copy</button>
+        <pre>cd ~
+python3 pi_panel.py</pre>
+      </div>
+      <p>It will print:</p>
+      <div class="codebox">
+        <button class="copy" onclick="copyCode(this)">Copy</button>
+        <pre>Connected as my-pi-1
+Command key: XXXXXXXXXXXXXXXXXXXXXXXX</pre>
+      </div>
+      <p><strong>Copy the Command key</strong> — you'll paste it into the header of this panel (top-right box).</p>
+    </div>
+
+    <div class="card">
+      <h2>5. Make it start at boot (optional but recommended)</h2>
+      <p class="muted">Pick one: the <strong>crontab</strong> method (simple) or the <strong>systemd</strong> method (cleaner).</p>
+      <div class="tabs">
+        <button class="plain active" id="tab-cron" onclick="bootTab('cron')">crontab</button>
+        <button class="plain" id="tab-sysd" onclick="bootTab('sysd')">systemd</button>
+      </div>
+      <div id="boot-cron">
+        <div class="codebox">
+          <button class="copy" onclick="copyCode(this)">Copy</button>
+          <pre>(crontab -l 2>/dev/null | grep -v pi_panel; echo '@reboot while true; do /usr/bin/python3 /home/pi/pi_panel.py; sleep 15; done') | crontab -</pre>
+        </div>
+        <p class="muted">Replace <code>/home/pi</code> with <code>/home/omarpi</code> (or whatever your username is) if needed.</p>
+      </div>
+      <div id="boot-sysd" hidden>
+        <div class="codebox">
+          <button class="copy" onclick="copyCode(this)">Copy</button>
+          <pre>sudo tee /etc/systemd/system/pipanel.service >/dev/null <<'EOF'
+[Unit]
+Description=Pi Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+ExecStart=/usr/bin/python3 /home/pi/pi_panel.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl enable --now pipanel</pre>
+        </div>
+        <p class="muted">Change <code>pi</code> and <code>/home/pi</code> if your username differs (e.g. <code>omarpi</code> / <code>/home/omarpi</code>).</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>6. Wiring the LED (optional)</h2>
+      <p>Default pin: <strong>GPIO 17</strong> (physical pin 11). Any Pi (Zero, 2, 3, 4, 5) uses the same pin numbering.</p>
+      <div class="codebox">
+        <button class="copy" onclick="copyCode(this)">Copy</button>
+        <pre>Physical pin 11 (GPIO 17) ── 220–330 Ω resistor ── LED long leg
+LED short leg ──────────────────────────────────── Physical pin 9 (GND)</pre>
+      </div>
+      <p class="muted">Want a different pin? Change <code>led = LED(17)</code> to <code>led = LED(27)</code> (or any BCM pin) at the top of <code>pi_panel.py</code>. On Pi 5, GPIO 17 works the same way.</p>
+    </div>
+
+    <div class="card">
+      <h2>7. Connect it from the panel</h2>
+      <div class="step"><div class="num">1</div><div>Sign in on this page with your account (the one you created on the sign-in form).</div></div>
+      <div class="step"><div class="num">2</div><div>Wait a few seconds — the Pi appears in the <strong>device dropdown</strong> at the top and shows <strong>online</strong>.</div></div>
+      <div class="step"><div class="num">3</div><div>Paste the <strong>Command key</strong> from step 4 into the box at the top-right of this page.</div></div>
+      <div class="step"><div class="num">4</div><div>Use the <strong>Control</strong>, <strong>Terminal</strong>, <strong>Files</strong> and <strong>Messages</strong> tabs.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Add more Pis</h2>
+      <p>Repeat steps 1–5 on every Pi, but:</p>
+      <ul>
+        <li>Give each Pi a <strong>different hostname / DEVICE</strong>.</li>
+        <li>Use the <strong>same</strong> account username/password.</li>
+        <li>Each Pi has its own <strong>command key</strong> — copy the one from each Pi's console output.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Troubleshooting</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr><th style="text-align:left;padding:6px">Problem</th><th style="text-align:left;padding:6px">Fix</th></tr>
+        <tr><td style="padding:6px">No module named <code>gpiozero</code></td><td style="padding:6px"><code>sudo apt install python3-gpiozero</code></td></tr>
+        <tr><td style="padding:6px">No module named <code>paho</code></td><td style="padding:6px"><code>sudo apt install python3-paho-mqtt</code></td></tr>
+        <tr><td style="padding:6px">Pi shows offline in panel</td><td style="padding:6px">Check Wi-Fi, then run <code>python3 pi_panel.py</code> manually and look at the error</td></tr>
+        <tr><td style="padding:6px">Wrong command key</td><td style="padding:6px">Read the key from the Pi's terminal output, or <code>cat ~/.pi_panel_key</code></td></tr>
+        <tr><td style="padding:6px">LED doesn't light</td><td style="padding:6px">Check wiring (pin 11 → resistor → long leg; short leg → pin 9 GND)</td></tr>
+      </table>
+    </div>
   </section>
 </main>
 </div>
@@ -174,7 +326,7 @@
 
 <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
-const SIGNUP_URL = "https://wispy-sky-66b8.omar-jelidi009.workers.dev/";
+const SIGNUP_URL = "https://YOUR-WORKER-NAME.YOURNAME.workers.dev"; // <-- PUT YOUR WORKER URL HERE
 const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
 let client, user, current = "", devices = new Map(), commands = [], cursor = 0;
@@ -237,7 +389,7 @@ function render() {
     row.append(label, open);
     return row;
   }));
-  if (!devices.size) $("list").textContent = "No Pi yet. Follow the steps below.";
+  if (!devices.size) $("list").textContent = "No Pi yet. Follow the steps in the Setup Guide tab.";
 }
 
 function select(name) {
@@ -250,6 +402,7 @@ function select(name) {
 function showTab(tab) {
   all("main > section").forEach(s => s.hidden = s.id !== tab);
   all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  window.scrollTo(0, 0);
 }
 
 function receive(topic, msg) {
@@ -369,7 +522,7 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { drop.classList.remove("over"); sendFile(e.dataTransfer.files[0]); });
 $("file").onchange = e => { sendFile(e.target.files[0]); e.target.value = ""; };
 
-/* --- Signup UI --- */
+/* signup UI */
 $("show-signup").onclick = e => {
   e.preventDefault();
   $("signup").hidden = false;
@@ -403,6 +556,22 @@ $("su-btn").onclick = async () => {
     $("su-msg").textContent = "Network error: " + e.message;
   }
 };
+
+/* tutorial helpers */
+function copyCode(btn) {
+  const code = btn.nextElementSibling.textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const old = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = old, 1200);
+  });
+}
+function bootTab(which) {
+  $("boot-cron").hidden = which !== "cron";
+  $("boot-sysd").hidden = which !== "sysd";
+  $("tab-cron").classList.toggle("active", which === "cron");
+  $("tab-sysd").classList.toggle("active", which === "sysd");
+}
 </script>
 </body>
 </html>
