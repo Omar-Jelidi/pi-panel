@@ -5,61 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pi Panel</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; background: #111; color: #eee; }
-  input, button { width: 100%; box-sizing: border-box; padding: 12px; margin: 6px 0; font-size: 16px; border-radius: 8px; border: 1px solid #444; }
-  input { background: #1c1c1c; color: #eee; }
-  button { background: #2563eb; color: #fff; border: 0; }
-  button:disabled { background: #333; color: #777; }
-  pre { background: #000; padding: 12px; border-radius: 8px; min-height: 160px; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-  #drop { display: block; border: 2px dashed #555; border-radius: 8px; padding: 28px 12px; text-align: center; cursor: pointer; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; background: #0f1115; color: #e8eaed; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: #9aa0a6; }
+  section, form#login { background: #181b21; border: 1px solid #2a2e37; border-radius: 14px; padding: 16px; margin-top: 14px; }
+  input, button { font: inherit; font-size: 16px; padding: 11px 14px; border-radius: 9px; border: 1px solid #353a45; }
+  input { width: 100%; background: #0f1115; color: inherit; margin-bottom: 8px; }
+  button { background: #2563eb; border-color: transparent; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.plain { background: #2a2e37; }
+  button.danger { background: #b3261e; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > button { flex: 1; }
+  .row > input { flex: 1; width: auto; min-width: 0; margin: 0; }
+  .row > input + button { flex: 0 0 auto; }
+  .status { display: flex; gap: 18px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; margin-right: 6px; }
+  .dot.on { background: #30a46c; }
+  #offline { margin-top: 12px; }
+  #drop { display: block; border: 2px dashed #454b57; border-radius: 10px; padding: 26px 12px; text-align: center; cursor: pointer; }
   #drop.over { border-color: #2563eb; background: #182238; }
+  pre { background: #000; padding: 12px; border-radius: 10px; min-height: 160px; max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  p { margin: 8px 0 0; }
 </style>
 </head>
 <body>
-<h1>Pi Panel</h1>
+<header>
+  <h1>Pi Panel</h1>
+  <button id="logout" class="plain" hidden>Disconnect</button>
+</header>
+
 <form id="login">
+  <h2>Sign in</h2>
   <input id="host" placeholder="Cluster URL (xxxx.emqxsl.com)" required>
-  <input id="user" placeholder="Username" required>
-  <input id="pass" type="password" placeholder="Password" required>
-  <button>Connect</button>
-</form>
-<p>Broker: <b id="broker">disconnected</b></p>
-<p>Pi: <b id="pi">unknown</b></p>
-<p>LED: <b id="led">unknown</b></p>
-<button class="cmd" data-cmd="ON" disabled>ON</button>
-<button class="cmd" data-cmd="OFF" disabled>OFF</button>
-
-<h2>Message to PC</h2>
-<form id="pcform">
-  <input id="pcmsg" placeholder="Type a message" maxlength="500" required>
-  <button class="cmd" disabled>Send</button>
+  <input id="user" placeholder="Username" autocomplete="username" required>
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
+  <div class="row"><button>Connect</button></div>
+  <p id="loginmsg"></p>
 </form>
 
-<h2>Send a file to the Pi</h2>
-<label id="drop">Drop a file here, or tap to choose (max 5 MB)<input id="file" type="file" hidden></label>
-<p id="upstatus">Fill in the command key below first.</p>
+<main id="app" hidden>
+  <section>
+    <div class="status">
+      <span><span class="dot" id="bdot"></span>Broker: <b id="broker">disconnected</b></span>
+      <span><span class="dot" id="pdot"></span>Pi: <b id="pi">checking...</b></span>
+    </div>
+    <div id="offline" class="row" hidden>
+      <button id="refresh" class="plain">Refresh Pi status</button>
+    </div>
+  </section>
 
-<h2>Terminal</h2>
-<form id="term">
-  <input id="key" type="password" placeholder="Command key" required>
-  <input id="cmd" placeholder="Command, e.g. ls -l" autocapitalize="off" autocorrect="off" spellcheck="false" required>
-  <button class="cmd" disabled>Run</button>
-</form>
-<pre id="out"></pre>
+  <section>
+    <h2>LED: <b id="led">unknown</b></h2>
+    <div class="row">
+      <button class="cmd" data-led="ON">Turn on</button>
+      <button class="cmd plain" data-led="OFF">Turn off</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Command key (needed for actions, files and terminal)</h2>
+    <input id="key" type="password" placeholder="Command key" autocomplete="off">
+    <div class="row">
+      <button class="cmd plain" data-run="vcgencmd measure_temp">Temperature</button>
+      <button class="cmd plain" data-run="uptime -p">Uptime</button>
+      <button class="cmd plain" data-run="hostname -I">IP address</button>
+      <button class="cmd plain" data-run="df -h /">Disk space</button>
+      <button class="cmd danger" data-run="sudo -n reboot" data-confirm="Reboot the Pi now?">Reboot</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terminal</h2>
+    <form id="term" class="row">
+      <input id="cmd" placeholder="Command, e.g. ls -l" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <button class="cmd">Run</button>
+    </form>
+    <pre id="out"></pre>
+    <div class="row"><button id="clear" class="plain">Clear output</button></div>
+  </section>
+
+  <section>
+    <h2>Send a file to the Pi</h2>
+    <label id="drop">Drop a file here, or tap to choose (max 5 MB)<input id="file" type="file" hidden></label>
+    <p id="upstatus"></p>
+  </section>
+
+  <section>
+    <h2>Message to PC</h2>
+    <form id="pcform" class="row">
+      <input id="pcmsg" placeholder="Type a message" maxlength="500" required>
+      <button class="cmd">Send</button>
+    </form>
+  </section>
+</main>
 
 <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const buttons = document.querySelectorAll(".cmd");
-const ledButtons = document.querySelectorAll("[data-cmd]");
-let client;
+let client, piOnline = false;
 
 try {
   $("host").value = localStorage.getItem("host") || "";
   $("user").value = localStorage.getItem("user") || "";
 } catch {}
 
-const enable = on => buttons.forEach(b => b.disabled = !on);
+function update() {
+  const linked = !!client?.connected;
+  $("broker").textContent = linked ? "connected" : "reconnecting...";
+  $("bdot").classList.toggle("on", linked);
+  $("pdot").classList.toggle("on", linked && piOnline);
+  $("offline").hidden = !(linked && !piOnline);
+  document.querySelectorAll(".cmd").forEach(b => b.disabled = !(linked && piOnline));
+}
+
+function show(screen) {
+  $("app").hidden = screen !== "app";
+  $("logout").hidden = screen !== "app";
+  $("login").hidden = screen === "app";
+}
 
 $("login").addEventListener("submit", e => {
   e.preventDefault();
@@ -70,30 +137,78 @@ $("login").addEventListener("submit", e => {
   } catch {}
 
   client?.end(true);
-  $("broker").textContent = "connecting...";
-  client = mqtt.connect(`wss://${host}:8084/mqtt`, {
+  $("loginmsg").textContent = "Connecting...";
+  const c = client = mqtt.connect(`wss://${host}:8084/mqtt`, {
     username: $("user").value,
     password: $("pass").value
   });
-  client.on("connect", () => {
-    $("broker").textContent = "connected";
-    enable(true);
-    client.subscribe(["pi/status", "pi/led/state", "pi/cmd/out"]);
+  let everConnected = false;
+  c.on("connect", () => {
+    if (c !== client) return;
+    everConnected = true;
+    $("loginmsg").textContent = "";
+    show("app");
+    c.subscribe(["pi/status", "pi/led/state", "pi/cmd/out"]);
+    update();
   });
-  client.on("message", (topic, msg) => {
+  c.on("message", (topic, msg) => {
+    if (c !== client) return;
+    const text = msg.toString();
     if (topic === "pi/cmd/out") {
-      $("out").textContent += msg.toString() + "\n\n";
+      $("out").textContent += text + "\n\n";
       $("out").scrollTop = $("out").scrollHeight;
-      return;
+    } else if (topic === "pi/status") {
+      piOnline = text === "online";
+      $("pi").textContent = text;
+      update();
+    } else {
+      $("led").textContent = text;
     }
-    $(topic === "pi/status" ? "pi" : "led").textContent = msg.toString();
   });
-  client.on("close", () => { $("broker").textContent = "disconnected"; enable(false); });
-  client.on("error", err => $("broker").textContent = err.message);
+  c.on("close", () => { if (c === client) update(); });
+  c.on("error", err => {
+    if (c !== client || everConnected) return;
+    $("loginmsg").textContent = "Could not connect: " + err.message;
+    c.end(true);
+  });
 });
 
-ledButtons.forEach(b => b.addEventListener("click", () => client.publish("pi/led", b.dataset.cmd, { qos: 1 })));
+$("logout").addEventListener("click", () => {
+  client?.end(true);
+  client = null;
+  piOnline = false;
+  $("pass").value = $("key").value = "";
+  $("out").textContent = "";
+  show("login");
+});
 
+// Ask the broker for the Pi's latest status again, on the same connection.
+$("refresh").addEventListener("click", () => {
+  const c = client;
+  $("pi").textContent = "checking...";
+  c.unsubscribe("pi/status", () => c.subscribe("pi/status"));
+  setTimeout(() => { if ($("pi").textContent === "checking...") $("pi").textContent = "offline"; }, 4000);
+});
+
+function run(command) {
+  if (!$("key").value) {
+    $("key").focus();
+    $("out").textContent += "Enter the command key first.\n\n";
+    return false;
+  }
+  client.publish("pi/cmd/in", JSON.stringify({ key: $("key").value, cmd: command }), { qos: 1 });
+  return true;
+}
+
+document.querySelectorAll("[data-led]").forEach(b => b.addEventListener("click", () => client.publish("pi/led", b.dataset.led, { qos: 1 })));
+document.querySelectorAll("[data-run]").forEach(b => b.addEventListener("click", () => {
+  if (!b.dataset.confirm || confirm(b.dataset.confirm)) run(b.dataset.run);
+}));
+$("term").addEventListener("submit", e => {
+  e.preventDefault();
+  if (run($("cmd").value)) $("cmd").value = "";
+});
+$("clear").addEventListener("click", () => $("out").textContent = "");
 $("pcform").addEventListener("submit", e => {
   e.preventDefault();
   client.publish("pi/relay", $("pcmsg").value, { qos: 1 });
@@ -103,7 +218,7 @@ $("pcform").addEventListener("submit", e => {
 async function sendFile(file) {
   const status = t => $("upstatus").textContent = t;
   if (!file) return;
-  if (!client?.connected) return status("Connect first.");
+  if (!client?.connected || !piOnline) return status("The Pi is offline.");
   if (!$("key").value) return status("Enter the command key first.");
   if (file.size > 5 * 1024 * 1024) return status("File is over 5 MB.");
   const size = 100 * 1024, total = Math.max(1, Math.ceil(file.size / size));
@@ -117,7 +232,7 @@ async function sendFile(file) {
     if (error) return status("Upload failed: " + error.message);
     status(`Sending ${file.name}: ${i + 1}/${total}`);
   }
-  status(`Sent ${file.name}. Wait for "Saved" in the terminal below.`);
+  status(`Sent ${file.name}. Wait for "Saved" in the terminal.`);
 }
 
 const drop = $("drop");
@@ -126,12 +241,6 @@ drop.addEventListener("dragover", () => drop.classList.add("over"));
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { drop.classList.remove("over"); sendFile(e.dataTransfer.files[0]); });
 $("file").addEventListener("change", e => { sendFile(e.target.files[0]); e.target.value = ""; });
-
-$("term").addEventListener("submit", e => {
-  e.preventDefault();
-  client.publish("pi/cmd/in", JSON.stringify({ key: $("key").value, cmd: $("cmd").value }), { qos: 1 });
-  $("cmd").value = "";
-});
 </script>
 </body>
 </html>
