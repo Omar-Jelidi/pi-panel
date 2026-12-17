@@ -7,263 +7,347 @@
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; background: #0f1115; color: #e8eaed; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 15px; margin: 0 0 10px; color: #9aa0a6; }
-  section, form#login { background: #181b21; border: 1px solid #2a2e37; border-radius: 14px; padding: 16px; margin-top: 14px; }
-  input, button { font: inherit; font-size: 16px; padding: 11px 14px; border-radius: 9px; border: 1px solid #353a45; }
-  input { width: 100%; background: #0f1115; color: inherit; margin-bottom: 8px; }
-  button { background: #2563eb; border-color: transparent; color: #fff; cursor: pointer; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f7f7fb; color: #20222c; }
+  h1 { font-size: 24px; margin: 0 0 18px; }
+  h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  input, select, button { font: inherit; padding: 10px 13px; border-radius: 9px; border: 1px solid #d8d9e3; background: #fff; color: inherit; min-width: 0; }
+  input:focus, select:focus { outline: 3px solid #d9d2ff; border-color: #6d52f4; }
+  button { background: #5b46e8; border-color: #5b46e8; color: #fff; font-weight: 600; cursor: pointer; transition: .15s; }
+  button:hover:enabled { filter: brightness(1.1); transform: translateY(-1px); }
   button:disabled { opacity: .4; cursor: default; }
-  button.plain { background: #2a2e37; }
-  button.danger { background: #b3261e; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .row > button { flex: 1; }
-  .row > input { flex: 1; width: auto; min-width: 0; margin: 0; }
-  .row > input + button { flex: 0 0 auto; }
-  .status { display: flex; gap: 18px; flex-wrap: wrap; }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; margin-right: 6px; }
-  .dot.on { background: #30a46c; }
-  #offline { margin-top: 12px; }
-  #drop { display: block; border: 2px dashed #454b57; border-radius: 10px; padding: 26px 12px; text-align: center; cursor: pointer; }
-  #drop.over { border-color: #2563eb; background: #182238; }
-  pre { background: #000; padding: 12px; border-radius: 10px; min-height: 160px; max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-  p { margin: 8px 0 0; }
-
-  /* Theme */
-  body { background: radial-gradient(900px 500px at 50% -10%, #23305c 0%, transparent 70%) #0b0d14 fixed; line-height: 1.4; }
-  h1 { font-size: 28px; letter-spacing: -.5px; background: linear-gradient(90deg, #7dd3fc, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h2 { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: #8b93a7; }
-  section, form#login { background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.09); border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); backdrop-filter: blur(10px); }
-  form.row { display: flex; }
-  section form.row { background: none; border: 0; padding: 0; margin: 0; box-shadow: none; }
-  input { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.1); border-radius: 12px; transition: border-color .2s, box-shadow .2s; }
-  input:focus { outline: none; border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,.25); }
-  button { border-radius: 12px; font-weight: 600; background: linear-gradient(135deg, #4f7cff, #7c5cff); transition: transform .15s, filter .2s, box-shadow .2s; }
-  button:hover:enabled { filter: brightness(1.12); transform: translateY(-1px); }
-  button:active:enabled { transform: translateY(1px) scale(.98); }
-  button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
-  button.plain { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.08); }
-  button.danger { background: linear-gradient(135deg, #e5484d, #a3152a); }
-  .dot.on, .dot { box-shadow: 0 0 10px currentColor; color: #e5484d; }
-  .dot.on { color: #30d17c; background: #30d17c; }
-  pre { background: #05060a; border: 1px solid rgba(255,255,255,.08); color: #8ef0b0; font-size: 13px; }
-  #drop { border-color: rgba(255,255,255,.2); border-radius: 14px; transition: .2s; }
-  #drop:hover, #drop.over { border-color: #818cf8; background: rgba(129,140,248,.1); }
-
-  /* LED buttons: green = on, red = off */
-  button[data-led] { padding: 16px; font-size: 17px; }
-  button[data-led="ON"]:enabled { background: linear-gradient(135deg, #34d97b, #0f9d55); box-shadow: 0 6px 18px rgba(52,217,123,.35); }
-  button[data-led="OFF"]:enabled { background: linear-gradient(135deg, #ff5d62, #c4202f); box-shadow: 0 6px 18px rgba(255,93,98,.35); }
-  button[data-led]:disabled { background: rgba(255,255,255,.08); }
-  .bulb { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -2px; background: #4b5060; transition: .25s; }
-  .bulb.on { background: #34d97b; box-shadow: 0 0 6px #34d97b, 0 0 18px #34d97b; }
-  .bulb.off { background: #ff5d62; box-shadow: 0 0 8px rgba(255,93,98,.7); }
+  button.plain { background: #fff; color: #20222c; border-color: #d8d9e3; }
+  button.green { background: #16a34a; border-color: #16a34a; }
+  button.red { background: #dc2626; border-color: #dc2626; }
+  .brand { font-weight: 800; color: #5b46e8; font-size: 19px; white-space: nowrap; }
+  #login { max-width: 380px; margin: 9vh auto; padding: 28px; background: #fff; border: 1px solid #e6e6ee; border-radius: 16px; display: grid; gap: 10px; box-shadow: 0 20px 50px #3b2d9012; }
+  #login p { margin: 0; color: #6b6f80; font-size: 14px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e6e6ee; }
+  header .grow { flex: 1; }
+  .badge { padding: 5px 11px; border-radius: 20px; font-size: 13px; background: #fde8e8; color: #b91c1c; }
+  .badge.on { background: #e2f7ea; color: #15803d; }
+  .layout { display: flex; min-height: calc(100vh - 66px); }
+  nav { width: 220px; flex: none; background: #fff; border-right: 1px solid #e6e6ee; padding: 12px; }
+  nav button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #4b4f60; font-weight: 500; margin-bottom: 3px; white-space: nowrap; }
+  nav button.active { background: #efecff; color: #3f2bc7; font-weight: 700; }
+  nav small { float: right; margin-left: 8px; background: #efecff; color: #5b46e8; border-radius: 10px; padding: 1px 7px; font-size: 10px; }
+  main { flex: 1; min-width: 0; padding: 24px; max-width: 1100px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #e6e6ee; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .grid .card { margin: 0; }
+  .value { font-size: 28px; font-weight: 700; overflow-wrap: anywhere; }
+  .muted { color: #6b6f80; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row input { flex: 1; }
+  meter { width: 100%; }
+  svg { width: 100%; height: 130px; }
+  pre { background: #12131b; color: #9ef0bb; padding: 14px; border-radius: 10px; height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  #drop { display: block; border: 2px dashed #c3bdf0; border-radius: 12px; padding: 40px 14px; text-align: center; cursor: pointer; }
+  #drop.over { background: #efecff; border-color: #5b46e8; }
+  .bulb { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin-right: 8px; background: #c9cad5; }
+  .bulb.on { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
+  .bulb.off { background: #dc2626; box-shadow: 0 0 8px #dc262688; }
+  .device { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  @media (max-width: 720px) {
+    .layout { display: block; }
+    nav { width: auto; display: flex; overflow-x: auto; gap: 4px; border-right: 0; border-bottom: 1px solid #e6e6ee; }
+    nav button { width: auto; }
+    main { padding: 14px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Pi Panel</h1>
-  <button id="logout" class="plain" hidden>Disconnect</button>
-</header>
-
 <form id="login">
-  <h2>Sign in</h2>
-  <input id="host" placeholder="Cluster URL (xxxx.emqxsl.com)" required>
+  <div class="brand">&#9673; Pi Panel</div>
+  <h2>Sign in to your Raspberry Pis</h2>
+  <input id="host" placeholder="Broker address (xxxx.emqxsl.com)" required>
   <input id="user" placeholder="Username" autocomplete="username" required>
   <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
-  <div class="row"><button>Connect</button></div>
-  <p id="loginmsg"></p>
+  <button>Sign in</button>
+  <p id="loginmsg">Accounts are created by the panel owner.</p>
 </form>
 
-<main id="app" hidden>
-  <section>
-    <div class="status">
-      <span><span class="dot" id="bdot"></span>Broker: <b id="broker">disconnected</b></span>
-      <span><span class="dot" id="pdot"></span>Pi: <b id="pi">checking...</b></span>
+<div id="app" hidden>
+<header>
+  <span class="brand">&#9673; Pi Panel</span>
+  <span class="muted" id="who"></span>
+  <select id="devices" aria-label="Device"></select>
+  <span class="badge" id="status">No Pi yet</span>
+  <button id="refresh" class="plain">Refresh</button>
+  <span class="grow"></span>
+  <input id="key" type="password" placeholder="Command key for this Pi" autocomplete="off">
+  <button id="logout" class="plain">Sign out</button>
+</header>
+<div class="layout">
+<nav>
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="control">Control</button>
+  <button data-tab="terminal">Terminal</button>
+  <button data-tab="files">Files</button>
+  <button data-tab="messages">Messages</button>
+  <button data-tab="gpio">GPIO pins<small>SOON</small></button>
+  <button data-tab="camera">Camera<small>SOON</small></button>
+  <button data-tab="schedules">Schedules<small>SOON</small></button>
+  <button data-tab="mydevices">My devices</button>
+</nav>
+<main>
+  <section id="overview">
+    <h1>Overview</h1>
+    <div class="grid">
+      <div class="card"><div class="muted">CPU temperature</div><div class="value" id="s-temp">-</div></div>
+      <div class="card"><div class="muted">Memory used</div><div class="value" id="s-mem">-</div><meter id="m-mem" max="100" value="0"></meter></div>
+      <div class="card"><div class="muted">Disk used</div><div class="value" id="s-disk">-</div><meter id="m-disk" max="100" value="0"></meter></div>
+      <div class="card"><div class="muted">Uptime</div><div class="value" id="s-uptime">-</div></div>
+      <div class="card"><div class="muted">IP address</div><div class="value" id="s-ip">-</div></div>
     </div>
-    <div id="offline" class="row" hidden>
-      <button id="refresh" class="plain">Refresh Pi status</button>
+    <div class="card"><h2>Temperature history</h2><svg viewBox="0 0 400 100" preserveAspectRatio="none"><polyline id="chart" fill="none" stroke="#5b46e8" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="muted">Updates every 30 seconds while this page is open (0 to 90 &deg;C).</div></div>
+  </section>
+
+  <section id="control" hidden>
+    <h1>Control</h1>
+    <div class="card"><h2><span class="bulb" id="bulb"></span>LED on GPIO 17: <span id="led">unknown</span></h2>
+      <div class="row"><button class="live green" data-led="ON">Turn on</button><button class="live red" data-led="OFF">Turn off</button></div></div>
+    <div class="card"><h2>Power</h2>
+      <div class="row">
+        <button class="live plain" data-run="sudo -n reboot" data-confirm="Reboot this Pi?">Reboot</button>
+        <button class="live red" data-run="sudo -n shutdown -h now" data-confirm="Shut down this Pi? You can only turn it back on by replugging it.">Shut down</button>
+      </div><p class="muted">Results appear in the Terminal tab.</p></div>
+  </section>
+
+  <section id="terminal" hidden>
+    <h1>Terminal</h1>
+    <div class="card">
+      <div class="row">
+        <button class="live plain" data-run="ls -lh">List files</button>
+        <button class="live plain" data-run="df -h /">Disk</button>
+        <button class="live plain" data-run="free -h">Memory</button>
+        <button class="live plain" data-run="nmcli -t -f NAME connection show --active">Wi-Fi</button>
+        <button class="plain" id="clear">Clear</button>
+      </div>
+      <pre id="out"></pre>
+      <form id="term" class="row"><input id="cmd" placeholder="Type a command (arrow up for history)" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="live">Run</button></form>
     </div>
   </section>
 
-  <section>
-    <h2><span class="bulb" id="bulb"></span>LED: <b id="led">unknown</b></h2>
-    <div class="row">
-      <button class="cmd" data-led="ON">Turn on</button>
-      <button class="cmd plain" data-led="OFF">Turn off</button>
-    </div>
+  <section id="files" hidden>
+    <h1>Files</h1>
+    <div class="card"><label id="drop">Drop a file here, or tap to choose (max 5 MB)<input id="file" type="file" hidden></label><p id="upstatus" class="muted"></p>
+      <button class="live plain" data-run="ls -lh ~/uploads" data-show="terminal">Show uploaded files</button></div>
+    <div class="card muted">Coming soon: download files from the Pi.</div>
   </section>
 
-  <section>
-    <h2>Command key (needed for actions, files and terminal)</h2>
-    <input id="key" type="password" placeholder="Command key" autocomplete="off">
-    <div class="row">
-      <button class="cmd plain" data-run="vcgencmd measure_temp">Temperature</button>
-      <button class="cmd plain" data-run="uptime -p">Uptime</button>
-      <button class="cmd plain" data-run="hostname -I">IP address</button>
-      <button class="cmd plain" data-run="df -h /">Disk space</button>
-      <button class="cmd danger" data-run="sudo -n reboot" data-confirm="Reboot the Pi now?">Reboot</button>
-    </div>
+  <section id="messages" hidden>
+    <h1>Messages</h1>
+    <div class="card"><h2>Send to your PC through this Pi</h2>
+      <form id="pcform" class="row"><input id="pcmsg" placeholder="Type a message" maxlength="500" required><button class="live">Send</button></form>
+      <p class="muted">Run pc_listen.py on your PC to see it.</p></div>
   </section>
 
-  <section>
-    <h2>Terminal</h2>
-    <form id="term" class="row">
-      <input id="cmd" placeholder="Command, e.g. ls -l" autocapitalize="off" autocorrect="off" spellcheck="false" required>
-      <button class="cmd">Run</button>
-    </form>
-    <pre id="out"></pre>
-    <div class="row"><button id="clear" class="plain">Clear output</button></div>
-  </section>
+  <section id="gpio" hidden><h1>GPIO pins</h1><div class="card">Coming soon: switch and read any pin, not only GPIO 17.</div></section>
+  <section id="camera" hidden><h1>Camera</h1><div class="card">Coming soon: take a photo with the Pi camera and view it here.</div></section>
+  <section id="schedules" hidden><h1>Schedules</h1><div class="card">Coming soon: turn things on and off at set times.</div></section>
 
-  <section>
-    <h2>Send a file to the Pi</h2>
-    <label id="drop">Drop a file here, or tap to choose (max 5 MB)<input id="file" type="file" hidden></label>
-    <p id="upstatus"></p>
-  </section>
-
-  <section>
-    <h2>Message to PC</h2>
-    <form id="pcform" class="row">
-      <input id="pcmsg" placeholder="Type a message" maxlength="500" required>
-      <button class="cmd">Send</button>
-    </form>
+  <section id="mydevices" hidden>
+    <h1>My devices</h1>
+    <div class="card" id="list"></div>
+    <div class="card"><h2>Add another Raspberry Pi</h2>
+      <ol>
+        <li>Give it a different hostname from your other Pis.</li>
+        <li>Copy <code>pi_panel.py</code> to it, with your username and password inside.</li>
+        <li>Run <code>python3 pi_panel.py</code>. It appears here by itself.</li>
+        <li>Copy the command key it prints.</li>
+      </ol></div>
   </section>
 </main>
+</div>
+</div>
 
 <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let client, piOnline = false;
+const all = s => document.querySelectorAll(s);
+let client, user, current = "", devices = new Map(), commands = [], cursor = 0;
 
 try {
   $("host").value = localStorage.getItem("host") || "";
   $("user").value = localStorage.getItem("user") || "";
 } catch {}
 
-function update() {
-  const linked = !!client?.connected;
-  $("broker").textContent = linked ? "connected" : "reconnecting...";
-  $("bdot").classList.toggle("on", linked);
-  $("pdot").classList.toggle("on", linked && piOnline);
-  $("offline").hidden = !(linked && !piOnline);
-  document.querySelectorAll(".cmd").forEach(b => b.disabled = !(linked && piOnline));
+const device = name => {
+  if (!devices.has(name)) devices.set(name, { status: "offline", led: "unknown", stats: {}, temps: [], log: "", key: "" });
+  return devices.get(name);
+};
+const online = () => !!client?.connected && devices.get(current)?.status === "online";
+const send = (name, payload, done) => client.publish(`u/${user}/${current}/${name}`, payload, { qos: 1 }, done);
+
+function duration(s) {
+  if (s == null) return "-";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 }
 
-function show(screen) {
-  $("app").hidden = screen !== "app";
-  $("logout").hidden = screen !== "app";
-  $("login").hidden = screen === "app";
+function render() {
+  if (!devices.has(current)) current = devices.keys().next().value || "";
+  const d = devices.get(current), s = d?.stats || {};
+  $("devices").replaceChildren(...[...devices.keys()].map(n => new Option(n, n, false, n === current)));
+  $("devices").hidden = !devices.size;
+  $("status").textContent = !client?.connected ? "Reconnecting..." : !d ? "No Pi yet" : d.status;
+  $("status").classList.toggle("on", online());
+  $("s-temp").textContent = s.temp == null ? "-" : `${s.temp.toFixed(1)} \u00b0C`;
+  for (const k of ["mem", "disk"]) {
+    $("s-" + k).textContent = s[k] == null ? "-" : s[k] + "%";
+    $("m-" + k).value = s[k] || 0;
+  }
+  $("s-uptime").textContent = duration(s.uptime);
+  $("s-ip").textContent = s.ip || "-";
+  const temps = d?.temps || [];
+  $("chart").setAttribute("points", temps.map((t, i) => `${i * 400 / Math.max(1, temps.length - 1)},${100 - Math.min(90, t) / 90 * 100}`).join(" "));
+  $("led").textContent = d?.led || "unknown";
+  $("bulb").className = "bulb " + (d?.led || "").toLowerCase();
+  if ($("out").textContent !== (d?.log || "")) {
+    $("out").textContent = d?.log || "";
+    $("out").scrollTop = $("out").scrollHeight;
+  }
+  all(".live").forEach(b => b.disabled = !online());
+
+  $("list").replaceChildren(...[...devices].map(([name, info]) => {
+    const row = document.createElement("div"), label = document.createElement("span"), open = document.createElement("button");
+    row.className = "device";
+    label.textContent = `${name} - ${info.status}`;
+    open.textContent = info.status === "online" ? "Open" : "Forget";
+    open.className = "plain";
+    open.onclick = () => {
+      if (info.status === "online") { select(name); showTab("overview"); return; }
+      if (!confirm(`Remove ${name} from the list?`)) return;
+      for (const t of ["status", "stats", "led/state"]) client.publish(`u/${user}/${name}/${t}`, "", { qos: 1, retain: true });
+      devices.delete(name);
+      render();
+    };
+    row.append(label, open);
+    return row;
+  }));
+  if (!devices.size) $("list").textContent = "No Pi yet. Follow the steps below.";
 }
+
+function select(name) {
+  current = name;
+  $("key").value = devices.get(name)?.key || "";
+  $("upstatus").textContent = "";
+  render();
+}
+
+function showTab(tab) {
+  all("main > section").forEach(s => s.hidden = s.id !== tab);
+  all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+}
+
+function receive(topic, msg) {
+  const [, , name, ...rest] = topic.split("/");
+  const kind = rest.join("/"), text = msg.toString();
+  if (!text) return;
+  const d = device(name);
+  if (kind === "status") d.status = text;
+  else if (kind === "led/state") d.led = text;
+  else if (kind === "cmd/out") d.log = (d.log + text + "\n\n").slice(-20000);
+  else if (kind === "stats") {
+    try { d.stats = JSON.parse(text); } catch { return; }
+    if (typeof d.stats.temp === "number") d.temps = [...d.temps, d.stats.temp].slice(-40);
+  }
+  if (!current) current = name;
+  render();
+}
+
+const topics = () => ["status", "stats", "led/state", "cmd/out"].map(t => `u/${user}/+/${t}`);
 
 $("login").addEventListener("submit", e => {
   e.preventDefault();
   const host = $("host").value.trim().replace(/^\w+:\/\//, "").split(/[:\/]/)[0];
+  user = $("user").value.trim();
+  if (/[\/+#]/.test(user)) return $("loginmsg").textContent = "The username can't contain / + or #";
   try {
     localStorage.setItem("host", host);
-    localStorage.setItem("user", $("user").value);
+    localStorage.setItem("user", user);
   } catch {}
-
   client?.end(true);
-  $("loginmsg").textContent = "Connecting...";
-  const c = client = mqtt.connect(`wss://${host}:8084/mqtt`, {
-    username: $("user").value,
-    password: $("pass").value
-  });
-  let everConnected = false;
+  $("loginmsg").textContent = "Signing in...";
+  const c = client = mqtt.connect(`wss://${host}:8084/mqtt`, { username: user, password: $("pass").value });
+  let signedIn = false;
   c.on("connect", () => {
     if (c !== client) return;
-    everConnected = true;
-    $("loginmsg").textContent = "";
-    show("app");
-    c.subscribe(["pi/status", "pi/led/state", "pi/cmd/out"]);
-    update();
+    signedIn = true;
+    $("login").hidden = true;
+    $("app").hidden = false;
+    $("who").textContent = "Signed in as " + user;
+    c.subscribe(topics());
+    render();
   });
-  c.on("message", (topic, msg) => {
-    if (c !== client) return;
-    const text = msg.toString();
-    if (topic === "pi/cmd/out") {
-      $("out").textContent += text + "\n\n";
-      $("out").scrollTop = $("out").scrollHeight;
-    } else if (topic === "pi/status") {
-      piOnline = text === "online";
-      $("pi").textContent = text;
-      update();
-    } else {
-      $("led").textContent = text;
-      $("bulb").className = "bulb " + text.toLowerCase();
-    }
-  });
-  c.on("close", () => { if (c === client) update(); });
+  c.on("message", (t, m) => { if (c === client) receive(t, m); });
+  c.on("close", () => { if (c === client && signedIn) render(); });
   c.on("error", err => {
-    if (c !== client || everConnected) return;
-    $("loginmsg").textContent = "Could not connect: " + err.message;
+    if (c !== client || signedIn) return;
+    $("loginmsg").textContent = "Could not sign in: " + err.message;
     c.end(true);
   });
 });
 
-$("logout").addEventListener("click", () => {
-  client?.end(true);
-  client = null;
-  piOnline = false;
-  $("pass").value = $("key").value = "";
-  $("out").textContent = "";
-  show("login");
-});
-
-// Ask the broker for the Pi's latest status again, on the same connection.
-$("refresh").addEventListener("click", () => {
-  const c = client;
-  $("pi").textContent = "checking...";
-  c.unsubscribe("pi/status", () => c.subscribe("pi/status"));
-  setTimeout(() => { if ($("pi").textContent === "checking...") $("pi").textContent = "offline"; }, 4000);
-});
+$("logout").onclick = () => location.reload();
+$("devices").onchange = e => select(e.target.value);
+$("key").oninput = e => { if (devices.has(current)) device(current).key = e.target.value; };
+$("refresh").onclick = () => client.unsubscribe(topics(), () => client.subscribe(topics()));
+all("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
 function run(command) {
   if (!$("key").value) {
     $("key").focus();
-    $("out").textContent += "Enter the command key first.\n\n";
+    alert("Enter the command key for this Pi (top of the page).");
     return false;
   }
-  client.publish("pi/cmd/in", JSON.stringify({ key: $("key").value, cmd: command }), { qos: 1 });
+  send("cmd/in", JSON.stringify({ key: $("key").value, cmd: command }));
   return true;
 }
 
-document.querySelectorAll("[data-led]").forEach(b => b.addEventListener("click", () => client.publish("pi/led", b.dataset.led, { qos: 1 })));
-document.querySelectorAll("[data-run]").forEach(b => b.addEventListener("click", () => {
-  if (!b.dataset.confirm || confirm(b.dataset.confirm)) run(b.dataset.run);
-}));
-$("term").addEventListener("submit", e => {
-  e.preventDefault();
-  if (run($("cmd").value)) $("cmd").value = "";
+all("[data-led]").forEach(b => b.onclick = () => send("led", b.dataset.led));
+all("[data-run]").forEach(b => b.onclick = () => {
+  if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+  if (run(b.dataset.run) && b.dataset.show) showTab(b.dataset.show);
 });
-$("clear").addEventListener("click", () => $("out").textContent = "");
-$("pcform").addEventListener("submit", e => {
+$("clear").onclick = () => { if (current) device(current).log = ""; render(); };
+$("term").onsubmit = e => {
   e.preventDefault();
-  client.publish("pi/relay", $("pcmsg").value, { qos: 1 });
+  if (!run($("cmd").value)) return;
+  commands.push($("cmd").value);
+  cursor = commands.length;
+  $("cmd").value = "";
+};
+$("cmd").onkeydown = e => {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  e.preventDefault();
+  cursor = Math.max(0, Math.min(commands.length, cursor + (e.key === "ArrowUp" ? -1 : 1)));
+  $("cmd").value = commands[cursor] || "";
+};
+$("pcform").onsubmit = e => {
+  e.preventDefault();
+  send("relay", $("pcmsg").value);
   $("pcmsg").value = "";
-});
+};
 
 async function sendFile(file) {
   const status = t => $("upstatus").textContent = t;
   if (!file) return;
-  if (!client?.connected || !piOnline) return status("The Pi is offline.");
-  if (!$("key").value) return status("Enter the command key first.");
+  if (!online()) return status("This Pi is offline.");
+  const key = $("key").value, target = current;
+  if (!key) return status("Enter the command key first.");
   if (file.size > 5 * 1024 * 1024) return status("File is over 5 MB.");
-  const size = 100 * 1024, total = Math.max(1, Math.ceil(file.size / size));
-  const id = Date.now().toString(36);
+  const size = 100 * 1024, total = Math.max(1, Math.ceil(file.size / size)), id = Date.now().toString(36);
   for (let i = 0; i < total; i++) {
     const bytes = new Uint8Array(await file.slice(i * size, (i + 1) * size).arrayBuffer());
     let binary = "";
     for (const b of bytes) binary += String.fromCharCode(b);
-    const message = JSON.stringify({ key: $("key").value, id, name: file.name, i, n: total, data: btoa(binary) });
-    const error = await new Promise(done => client.publish("pi/file", message, { qos: 1 }, done));
+    const body = JSON.stringify({ key, id, name: file.name, i, n: total, data: btoa(binary) });
+    const error = await new Promise(done => client.publish(`u/${user}/${target}/file`, body, { qos: 1 }, done));
     if (error) return status("Upload failed: " + error.message);
     status(`Sending ${file.name}: ${i + 1}/${total}`);
   }
-  status(`Sent ${file.name}. Wait for "Saved" in the terminal.`);
+  status(`Sent ${file.name}. Look for "Saved" in the Terminal tab.`);
 }
 
 const drop = $("drop");
@@ -271,7 +355,7 @@ const drop = $("drop");
 drop.addEventListener("dragover", () => drop.classList.add("over"));
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { drop.classList.remove("over"); sendFile(e.dataTransfer.files[0]); });
-$("file").addEventListener("change", e => { sendFile(e.target.files[0]); e.target.value = ""; });
+$("file").onchange = e => { sendFile(e.target.files[0]); e.target.value = ""; };
 </script>
 </body>
 </html>
